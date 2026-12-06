@@ -59,8 +59,8 @@ body,
 .preset-bar {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 12px;
+  gap: 5px;
+  padding: 10px 12px;
   background: #0b1120;
   border-bottom: 1px solid #1e293b;
 }
@@ -71,8 +71,8 @@ body,
   background: #162033;
   color: #cbd5e1;
   border-radius: 6px;
-  padding: 7px 10px;
-  font-size: 12.5px;
+  padding: 6px 9px;
+  font-size: 12px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -448,7 +448,36 @@ body,
     0 8px 22px rgba(15, 23, 42, 0.14);
 }
 
+/* Green Event Pulse (Coalescing / Split / Reuse) */
+@keyframes greenEventPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(22, 163, 74, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+  }
+}
+
+.heap-chunk-node.is-green-event {
+  border: 2px solid #16a34a !important;
+  animation: greenEventPulse 1.3s ease-out 2;
+}
+
+.heap-chunk-node.is-green-event.is-free {
+  background: #f0fdf4;
+}
+
+.heap-chunk-node.is-green-event .chunk-topbar {
+  background: #dcfce7;
+  color: #166534;
+  border-bottom-color: #bbf7d0;
+}
+
 .chunk-topbar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -456,6 +485,47 @@ body,
   border-radius: 8px 8px 0 0;
   font-size: 11.5px;
   font-weight: 700;
+}
+
+.chunk-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chunk-bin-chip {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
+.chunk-state-badge.green-event {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.rf-handle-chunk {
+  width: 9px !important;
+  height: 9px !important;
+  left: -5px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  background: #d97706 !important;
+  border: 2px solid #ffffff !important;
+}
+
+.rf-handle-chunk-right {
+  width: 9px !important;
+  height: 9px !important;
+  right: -5px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  background: #ea580c !important;
+  border: 2px solid #ffffff !important;
 }
 
 .is-inuse .chunk-topbar {
@@ -527,6 +597,11 @@ body,
   border-radius: 3px;
   background: #dbeafe;
   color: #1d4ed8;
+}
+
+.flag-chip.p-zero {
+  background: #dcfce7;
+  color: #15803d;
 }
 
 /* Exact +0x10 Boundary Line & Target Handle */
@@ -620,6 +695,48 @@ body,
   background: #dc2626 !important;
 }
 
+.rf-handle-bk {
+  width: 9px !important;
+  height: 9px !important;
+  left: -5px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  background: #ea580c !important;
+  border: 2px solid #ffffff !important;
+}
+
+/* Purple Large Bin Nextsize Fields */
+.nextsize-row {
+  background: #f5f3ff;
+}
+
+.nextsize-row .field-name {
+  color: #6d28d9;
+}
+
+.nextsize-row .field-val {
+  color: #5b21b6;
+}
+
+.rf-handle-nextsize {
+  width: 9px !important;
+  height: 9px !important;
+  right: -5px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  background: #7c3aed !important;
+  border: 2px solid #ffffff !important;
+}
+
+.lod-word-row.tag-bk .lod-val {
+  color: #fdba74;
+}
+
+.lod-word-row.tag-nextsize .lod-val {
+  color: #c4b5fd;
+  font-weight: 600;
+}
+
 /* LOD 8-byte Memory Grid (zoom >= 1.15) */
 .chunk-lod-grid {
   border-top: 1px solid #cbd5e1;
@@ -681,10 +798,100 @@ body,
   transition: box-shadow 0.14s ease, border-color 0.14s ease;
 }
 
-.pointer-node.variant-tcache {
+.pointer-node.variant-tcache,
+.pointer-node.variant-fastbin {
   border-radius: 10px;
   border: 2px solid #d97706;
   background: #fffbeb;
+}
+
+.pointer-node.variant-fastbin {
+  border-style: dashed;
+}
+
+.tcache-full {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+/* ===========================
+   2b. Gray Bin Sentinel Node
+   =========================== */
+.sentinel-node {
+  position: relative;
+  width: 224px;
+  border-radius: 10px;
+  border: 2px solid #64748b;
+  background: #f8fafc;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+.sentinel-node.is-highlighted {
+  box-shadow: 0 0 0 4px rgba(100, 116, 139, 0.32);
+}
+
+.sentinel-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  background: #e2e8f0;
+  color: #334155;
+  border-radius: 8px 8px 0 0;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.sentinel-badge {
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #475569;
+  color: #ffffff;
+}
+
+.sentinel-body {
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sentinel-kv {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.rf-handle-sentinel-in {
+  width: 9px !important;
+  height: 9px !important;
+  right: -5px !important;
+  top: 16px !important;
+  background: #64748b !important;
+  border: 2px solid #ffffff !important;
+}
+
+.rf-handle-sentinel-out {
+  width: 9px !important;
+  height: 9px !important;
+  right: -15px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  background: #d97706 !important;
+  border: 2px solid #ffffff !important;
+}
+
+.rf-handle-sentinel-bk-out {
+  width: 9px !important;
+  height: 9px !important;
+  right: -15px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  background: #ea580c !important;
+  border: 2px solid #ffffff !important;
 }
 
 .pointer-node.variant-var {

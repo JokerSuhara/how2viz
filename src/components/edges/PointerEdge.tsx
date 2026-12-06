@@ -5,11 +5,15 @@ import type { AppEdge } from '../../types/heap';
 
 const EDGE_PALETTE = {
   tcache: { stroke: '#d97706', dash: '6 4', width: 2.2 },
+  fastbin: { stroke: '#d97706', dash: '3 3', width: 2.2 },
   'var-active': { stroke: '#2563eb', dash: undefined, width: 2.1 },
   'var-dangling': { stroke: '#dc2626', dash: '5 4', width: 2.2 },
   'var-hijack': { stroke: '#dc2626', dash: undefined, width: 2.6 },
   'fd-normal': { stroke: '#d97706', dash: '6 4', width: 2.2 },
+  'bk-normal': { stroke: '#ea580c', dash: '4 3', width: 1.9 },
   'fd-poison': { stroke: '#dc2626', dash: '6 3', width: 2.6 },
+  'large-nextsize': { stroke: '#7c3aed', dash: '5 3', width: 2.4 },
+  'coalesce-reuse': { stroke: '#16a34a', dash: undefined, width: 2.5 },
 } as const;
 
 export const PointerEdge = memo(function PointerEdge({
@@ -34,12 +38,18 @@ export const PointerEdge = memo(function PointerEdge({
   let edgePath = '';
 
   if (source === target) {
-    // Self-loop arc (e.g. p1 -> p1)
     const loopW = 68;
     const loopH = 92;
     edgePath = `M ${sourceX} ${sourceY} C ${sourceX + loopW} ${sourceY - loopH}, ${targetX - loopW} ${targetY - loopH}, ${targetX} ${targetY}`;
+  } else if (kind === 'large-nextsize') {
+    const lift = Math.max(70, Math.abs(sourceX - targetX) * 0.25);
+    const highY = Math.min(sourceY, targetY) - lift;
+    edgePath = `M ${sourceX} ${sourceY} C ${sourceX + 60} ${highY}, ${targetX - 60} ${highY}, ${targetX} ${targetY}`;
+  } else if (kind === 'bk-normal') {
+    const drop = targetX < sourceX ? 74 : 56;
+    const lowY = Math.max(sourceY, targetY) + drop;
+    edgePath = `M ${sourceX} ${sourceY} C ${sourceX - 50} ${lowY}, ${targetX + 50} ${lowY}, ${targetX} ${targetY}`;
   } else if (targetX < sourceX - 20) {
-    // Backward cycle arc (e.g. Double Free p1 -> p2 -> p1) routed cleanly underneath chunks
     const span = Math.min(180, Math.max(95, (sourceX - targetX) * 0.36));
     const lowY = Math.max(sourceY, targetY) + span;
     edgePath = `M ${sourceX} ${sourceY} C ${sourceX + 76} ${lowY}, ${targetX - 76} ${lowY}, ${targetX} ${targetY}`;

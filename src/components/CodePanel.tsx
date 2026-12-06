@@ -169,6 +169,9 @@ export function CodePanel({
             <option value={0x18}>0x18 → chunk 0x20</option>
             <option value={0x28}>0x28 → chunk 0x30</option>
             <option value={0x38}>0x38 → chunk 0x40</option>
+            <option value={0x88}>0x88 → chunk 0x90</option>
+            <option value={0x108}>0x108 → chunk 0x110</option>
+            <option value={0x418}>0x418 → chunk 0x420</option>
           </select>
           <button
             type="button"

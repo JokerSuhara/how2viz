@@ -10,9 +10,11 @@ function estimateNodeHeight(node: AppNode): number {
   switch (node.type) {
     case 'pointerNode':
       return 74;
+    case 'sentinelNode':
+      return 110;
     case 'chunkNode': {
       const wordCount = node.data.words.length;
-      return 210 + wordCount * 16;
+      return 230 + wordCount * 16;
     }
     case 'targetNode':
       return 156;
@@ -31,9 +33,11 @@ export function computeAutoLayout(
     nodeMap.set(n.id, n);
   }
 
-  // Build adjacency list per source node
+  // Forward edges only for left-to-right BFS (exclude bk-normal and large-nextsize)
   const outgoing = new Map<string, AppEdge[]>();
   for (const e of edges) {
+    const kind = e.data?.edgeKind;
+    if (kind === 'bk-normal' || kind === 'large-nextsize') continue;
     const list = outgoing.get(e.source) ?? [];
     list.push(e);
     outgoing.set(e.source, list);
@@ -50,20 +54,22 @@ export function computeAutoLayout(
     colOrder.set(col, list);
   };
 
-  // Column 0: all pointerNode entries (tcache heads first, then C pointer variables)
+  // Column 0: tcache heads, fastbin heads, bin sentinels, then C pointer variables
   const tcacheNodes = nodes.filter(
     (n) => n.type === 'pointerNode' && n.data.variant === 'tcache'
   );
+  const fastbinNodes = nodes.filter(
+    (n) => n.type === 'pointerNode' && n.data.variant === 'fastbin'
+  );
+  const sentinelNodes = nodes.filter((n) => n.type === 'sentinelNode');
   const varNodes = nodes.filter(
     (n) => n.type === 'pointerNode' && n.data.variant === 'var'
   );
 
-  for (const t of tcacheNodes) {
-    placeInCol(t.id, 0);
-  }
-  for (const v of varNodes) {
-    placeInCol(v.id, 0);
-  }
+  for (const t of tcacheNodes) placeInCol(t.id, 0);
+  for (const f of fastbinNodes) placeInCol(f.id, 0);
+  for (const s of sentinelNodes) placeInCol(s.id, 0);
+  for (const v of varNodes) placeInCol(v.id, 0);
 
   // Cycle-safe BFS using visitedEdges
   const visitedEdges = new Set<string>();
@@ -90,19 +96,18 @@ export function computeAutoLayout(
     }
   };
 
-  // Traverse tcache singly-linked lists first so free chains expand horizontally left-to-right
+  // Traverse free chains first (tcache -> fastbin -> sentinels), then C variables
   runBfsFromSeeds(tcacheNodes.map((n) => n.id));
-  // Traverse C variable pointers next for active/dangling/hijacked allocations
+  runBfsFromSeeds(fastbinNodes.map((n) => n.id));
+  runBfsFromSeeds(sentinelNodes.map((n) => n.id));
   runBfsFromSeeds(varNodes.map((n) => n.id));
 
-  // Determine rightmost column for isolated nodes (unreferenced target & Top Chunk)
   let maxCol = 0;
   for (const col of assignedCol.values()) {
     if (col > maxCol) maxCol = col;
   }
   const isolatedCol = maxCol + 1;
 
-  // Keep targetNode above topChunkNode in the isolated column
   const remainingNodes = nodes
     .filter((n) => !assignedCol.has(n.id))
     .sort((a, b) => {
@@ -115,19 +120,29 @@ export function computeAutoLayout(
     placeInCol(rem.id, isolatedCol);
   }
 
-  // Assign X, Y coordinates column by column
-  // Column 0 special layout: group tcache bins, small gap, then C variables
+  // Column 0 Y layout
   let y0 = START_Y;
   for (const t of tcacheNodes) {
     positions.set(t.id, { x: COL0_X, y: y0 });
-    y0 += 86;
+    y0 += 84;
   }
-  if (tcacheNodes.length > 0 && varNodes.length > 0) {
-    y0 += 22;
+  for (const f of fastbinNodes) {
+    positions.set(f.id, { x: COL0_X, y: y0 });
+    y0 += 84;
+  }
+  for (const s of sentinelNodes) {
+    positions.set(s.id, { x: COL0_X, y: y0 });
+    y0 += 126;
+  }
+  if (
+    (tcacheNodes.length > 0 || fastbinNodes.length > 0 || sentinelNodes.length > 0) &&
+    varNodes.length > 0
+  ) {
+    y0 += 18;
   }
   for (const v of varNodes) {
     positions.set(v.id, { x: COL0_X, y: y0 });
-    y0 += 80;
+    y0 += 78;
   }
 
   // Columns 1..N

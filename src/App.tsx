@@ -33,9 +33,16 @@ export default function App() {
   const uidCounterRef = useRef<number>(100);
   const writeCounterRef = useRef<number>(0);
 
+  const disableTcache = useMemo(() => {
+    if (!activePresetId) return false;
+    return Boolean(
+      PRESET_SCENARIOS.find((p) => p.id === activePresetId)?.disableTcache
+    );
+  }, [activePresetId]);
+
   const snapshots = useMemo(
-    () => buildSnapshots(instructions, protectionEnabled),
-    [instructions, protectionEnabled]
+    () => buildSnapshots(instructions, protectionEnabled, disableTcache),
+    [instructions, protectionEnabled, disableTcache]
   );
 
   const clampedStep = Math.min(currentStep, snapshots.length - 1);
